@@ -1,0 +1,15 @@
+{
+  "name": "avenpay-withdrawal-node",
+  "version": "1.0.0",
+  "description": "Node.js B2C withdrawal web app for AvenPay",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
