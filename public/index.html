@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>B2C Withdrawal Portal</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: #f4f6f9;
+      margin: 0;
+      padding: 2rem 1rem;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 440px;
+      padding: 2rem;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      align-self: flex-start;
+    }
+    h1 { margin: 0 0 0.25rem; font-size: 1.4rem; color: #111827; }
+    p.subtitle { margin: 0 0 1.5rem; color: #6b7280; font-size: 0.9rem; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; color: #374151; margin-bottom: 0.35rem; }
+    input, select {
+      width: 100%;
+      padding: 0.65rem 0.75rem;
+      margin-bottom: 1rem;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+    input:focus, select:focus { outline: none; border-color: #2563eb; }
+    button {
+      width: 100%;
+      padding: 0.75rem;
+      background: #16a34a;
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button:disabled { background: #86efac; cursor: not-allowed; }
+    .alert {
+      padding: 0.85rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .alert-error { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+    .alert-success { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+    pre {
+      background: #111827;
+      color: #f9fafb;
+      padding: 0.75rem;
+      border-radius: 6px;
+      overflow-x: auto;
+      font-size: 0.8rem;
+      margin: 0.5rem 0 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Send B2C Withdrawal</h1>
+    <p class="subtitle">Enter recipient mobile number and payout amount.</p>
+
+    <div id="errorBox" class="alert alert-error"></div>
+    <div id="successBox" class="alert alert-success">
+      <strong id="statusTitle"></strong>
+      <pre id="responseOutput"></pre>
+    </div>
+
+    <form id="withdrawForm">
+      <label for="phone">Mobile Number</label>
+      <input type="tel" id="phone" name="phone" placeholder="0712345678" required />
+
+      <label for="amount">Amount (KES)</label>
+      <input type="number" id="amount" name="amount" min="10" step="1" placeholder="1000" required />
+
+      <label for="command_id">Payment Command</label>
+      <select id="command_id" name="command_id">
+        <option value="BusinessPayment">BusinessPayment</option>
+        <option value="SalaryPayment">SalaryPayment</option>
+        <option value="PromotionPayment">PromotionPayment</option>
+      </select>
+
+      <label for="password">Admin Password</label>
+      <input type="password" id="password" name="password" placeholder="Enter admin password" required />
+
+      <button id="submitBtn" type="submit">Send Withdrawal</button>
+    </form>
+  </div>
+
+  <script>
+    const form = document.getElementById("withdrawForm");
+    const submitBtn = document.getElementById("submitBtn");
+    const errorBox = document.getElementById("errorBox");
+    const successBox = document.getElementById("successBox");
+    const statusTitle = document.getElementById("statusTitle");
+    const responseOutput = document.getElementById("responseOutput");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errorBox.style.display = "none";
+      successBox.style.display = "none";
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Processing...";
+
+      const payload = {
+        phone: form.phone.value,
+        amount: Number(form.amount.value),
+        command_id: form.command_id.value,
+        password: form.password.value,
+      };
+
+      try {
+        const res = await fetch("/api/withdraw", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+
+        if (!res.ok && data.error) {
+          errorBox.textContent = data.error;
+          errorBox.style.display = "block";
+        } else {
+          statusTitle.textContent = `Gateway Response (HTTP ${data.http_status}):`;
+          responseOutput.textContent =
+            typeof data.gateway_response === "string"
+              ? data.gateway_response
+              : JSON.stringify(data.gateway_response, null, 2);
+          successBox.style.display = "block";
+        }
+      } catch (err) {
+        errorBox.textContent = `Request failed: ${err.message}`;
+        errorBox.style.display = "block";
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Send Withdrawal";
+      }
+    });
+  </script>
+</body>
+</html>
